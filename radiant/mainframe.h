@@ -195,7 +195,7 @@ const char* const g_modulesDir = "modules/"; ///< name of modules directory, alw
 extern CopiedString g_strGameToolsPath;
 const char* GameToolsPath_get();
 
-void Radiant_Initialise();
+bool Radiant_Initialise();
 void Radiant_Shutdown();
 
 void Radiant_Restart();

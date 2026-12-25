@@ -448,7 +448,10 @@ int main( int argc, char* argv[] ){
 
 	create_local_pid();
 
-	Radiant_Initialise();
+	if ( !Radiant_Initialise() ) {
+		remove_local_pid();
+		return EXIT_SUCCESS;
+	}
 
 //	user_shortcuts_init();
 

@@ -740,7 +740,7 @@ typedef SingletonModule<PreferenceSystemAPI> PreferenceSystemModule;
 typedef Static<PreferenceSystemModule> StaticPreferenceSystemModule;
 StaticRegisterModule staticRegisterPreferenceSystem( StaticPreferenceSystemModule::instance() );
 
-void Preferences_Load(){
+void Preferences_Load( CopiedString& enginePath ){
 	g_GamesDialog.LoadPrefs();
 
 	globalOutputStream() << "loading local preferences from " << g_Preferences.m_inipath << '\n';
@@ -748,6 +748,7 @@ void Preferences_Load(){
 	if ( !Preferences_Load( g_preferences, g_Preferences.m_inipath.c_str(), g_GamesDialog.m_sGameFile.m_value.c_str() ) ) {
 		globalWarningStream() << "failed to load local preferences from " << g_Preferences.m_inipath << '\n';
 	}
+	g_preferences.registerPreference( "EnginePath", CopiedStringImportStringCaller( enginePath ), CopiedStringExportStringCaller( enginePath ) );
 }
 
 void Preferences_Save(){

@@ -44,6 +44,8 @@
 #include <QSplashScreen>
 #include <QCoreApplication>
 #include <QMainWindow>
+#include <QFileDialog>
+#include <QMessageBox>
 #include <QLabel>
 #include <QSplitter>
 #include <QMenuBar>
@@ -330,6 +332,10 @@ void setEnginePath( CopiedString& self, const char* value ){
 		Map_RegionOff();
 #endif
 
+		if ( &self == &g_strEnginePath && g_pGameDescription->mGameType == "kotor2" && !file_is_directory( buffer ) ) {
+			QMessageBox::warning( MainFrame_getWindow(), "K2 project", "Choose an existing project folder." );
+			return;
+		}
 		ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Changing Engine Path" );
 
 		EnginePath_Unrealise();
@@ -395,7 +401,7 @@ const char* GameToolsPath_get(){
 
 
 void Paths_constructPreferences( PreferencesPage& page ){
-	page.appendPathEntry( "Engine Path", true,
+	page.appendPathEntry( g_pGameDescription->mGameType == "kotor2" ? "Project root" : "Engine Path", true,
 	                      StringImportCallback( EnginePathImportCaller( g_strEnginePath ) ),
 	                      StringExportCallback( StringExportCaller( g_strEnginePath ) )
 	                    );
@@ -587,12 +593,23 @@ void Radiant_detachGameToolsPathObserver( ModuleObserver& observer ){
 	g_gameToolsPathObservers.detach( observer );
 }
 
-void Radiant_Initialise(){
+bool Radiant_Initialise(){
 	GlobalModuleServer_Initialise();
 
 	Radiant_loadModulesFromRoot( AppPath_get() );
 
-	Preferences_Load();
+	Preferences_Load( g_strEnginePath );
+	if ( g_pGameDescription->mGameType == "kotor2" ) {
+		if ( !file_is_directory( g_strEnginePath.c_str() ) ) {
+			const auto root = QFileDialog::getExistingDirectory( nullptr, "Choose the K2 project folder containing neoradiant" );
+			if ( root.isEmpty() ) {
+				GlobalModuleServer_Shutdown();
+				return false;
+			}
+			g_strEnginePath = root.toUtf8().constData();
+		}
+		g_strEnginePath = StringStream( DirectoryCleaned( g_strEnginePath.c_str() ) );
+	}
 
 	bool success = Radiant_Construct( GlobalModuleServer_get() );
 	ASSERT_MESSAGE( success, "module system failed to initialise - see radiant.log for error messages" );
@@ -600,6 +617,7 @@ void Radiant_Initialise(){
 	g_gameToolsPathObservers.realise();
 	g_gameModeObservers.realise();
 	g_gameNameObservers.realise();
+	return true;
 }
 
 void Radiant_Shutdown(){
@@ -661,7 +679,7 @@ void Restart(){
 	PluginToolbar_clear();
 
 	Radiant_Shutdown();
-	Radiant_Initialise();
+	if ( !Radiant_Initialise() ) return;
 
 	PluginsMenu_populate();
 
@@ -2114,7 +2132,6 @@ void MainFrame_Construct(){
 		GlobalPreferenceSystem().registerPreference( StringStream<32>( "ExtraResourcePath", i ),
 			CopiedStringImportStringCaller( g_strExtraResourcePaths[i] ), CopiedStringExportStringCaller( g_strExtraResourcePaths[i] ) );
 
-	GlobalPreferenceSystem().registerPreference( "EnginePath", CopiedStringImportStringCaller( g_strEnginePath ), CopiedStringExportStringCaller( g_strEnginePath ) );
 	GlobalPreferenceSystem().registerPreference( "InstalledDevFilesPath", CopiedStringImportStringCaller( g_installedDevFilesPath ), CopiedStringExportStringCaller( g_installedDevFilesPath ) );
 	if ( g_strEnginePath.empty() )
 	{

@@ -267,7 +267,7 @@ public:
 		NullModel_construct();
 		MapRoot_construct();
 
-		EnginePath_verify();
+		if ( g_pGameDescription->mGameType != "kotor2" ) EnginePath_verify();
 		EnginePath_Realise();
 	}
 	~Radiant(){

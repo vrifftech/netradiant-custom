@@ -375,7 +375,7 @@ void PreferencesDialog_showDialog();
 void GlobalPreferences_Init();
 void Preferences_Init();
 
-void Preferences_Load();
+void Preferences_Load( CopiedString& enginePath );
 void Preferences_Save();
 
 void Preferences_Reset();
