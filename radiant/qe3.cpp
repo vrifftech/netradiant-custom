@@ -266,5 +266,6 @@ void Sys_SetTitle( const char *text, bool modified ){
 		title << " *";
 	}
 
+	title << " - NeoRadiant";
 	MainFrame_getWindow()->setWindowTitle( title.c_str() );
 }
