@@ -134,7 +134,9 @@ public:
 
 			if( entity->isContainer() && eclass->fixedsize ){ /* group entity to point one */
 				char value[64];
-				sprintf( value, "%g %g %g", instance.worldAABB().origin[0], instance.worldAABB().origin[1], instance.worldAABB().origin[2] );
+				const auto& origin = instance.worldAABB().origin;
+				sprintf( value, g_pGameDescription->mGameType == "kotor2" ? "%.9g %.9g %.9g" : "%g %g %g",
+				         origin[0], origin[1], origin[2] );
 				entity->setKeyValue( "origin", value );
 			}
 

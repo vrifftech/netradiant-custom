@@ -22,6 +22,8 @@
 #pragma once
 
 #include "ientity.h"
+#include "qerplugin.h"
+#include <cstdio>
 
 #include "math/matrix.h"
 #include "generic/callback.h"
@@ -37,22 +39,21 @@ inline void read_origin( Vector3& origin, const char* value ){
 		default_origin( origin );
 	}
 }
+inline bool isK2Origin(){
+	return string_equal( GlobalRadiant().getGameDescriptionKeyValue( "type" ), "kotor2" );
+}
 inline void write_origin( const Vector3& origin, Entity* entity, const char* key ){
 	char value[64];
-	sprintf( value, "%g %g %g", origin[0], origin[1], origin[2] );
+	std::snprintf( value, sizeof( value ), isK2Origin() ? "%.9g %.9g %.9g" : "%g %g %g",
+	               origin[0], origin[1], origin[2] );
 	entity->setKeyValue( key, value );
 }
 
 inline Vector3 origin_translated( const Vector3& origin, const Vector3& translation ){
-	return vector3_snapped(
-	           matrix4_get_translation_vec3(
-	               matrix4_multiplied_by_matrix4(
-	                   matrix4_translation_for_vec3( origin ),
-	                   matrix4_translation_for_vec3( translation )
-	               )
-	           ),
-	           1e-4
-	       );
+	const auto moved = matrix4_get_translation_vec3(
+		matrix4_multiplied_by_matrix4( matrix4_translation_for_vec3( origin ), matrix4_translation_for_vec3( translation ) )
+	);
+	return isK2Origin() ? moved : vector3_snapped( moved, 1e-4 );
 }
 
 inline Vector3 origin_snapped( const Vector3& origin, float snap ){

@@ -49,6 +49,9 @@
 #include <QKeyEvent>
 #include <QButtonGroup>
 #include <QToolTip>
+#include <QMessageBox>
+#include <cmath>
+#include <cstdio>
 #include "gtkutil/combobox.h"
 
 #include "os/path.h"
@@ -623,6 +626,67 @@ class Vector3Attribute final : public EntityAttribute
 	const CopiedString m_key;
 	Vector3Entry m_vector3;
 	QWidget* m_hbox;
+
+	bool isK2Origin() const {
+		return m_key == "origin" && string_equal( GlobalRadiant().getGameDescriptionKeyValue( "type" ), "kotor2" );
+	}
+	static QStringList originFields( const char* value ){
+		return QString::fromLatin1( value ).simplified().split( ' ' );
+	}
+	void updateOrigin( const char* value ){
+		const auto fields = originFields( value );
+		QString shown[] = { fields.value( 0 ), fields.value( 1 ), fields.value( 2 ) };
+		if( GlobalSelectionSystem().countSelected() > 1 ){
+			Scene_forEachEntity( [&]( scene::Instance& instance ){
+				if( !Instance_isSelected( instance ) ) return;
+				const auto other = originFields( Node_getEntity( instance.path().top() )->getKeyValue( "origin" ) );
+				for( int i = 0; i < 3; ++i )
+					if( shown[i] != other.value( i ) ) shown[i].clear();
+			} );
+		}
+		m_vector3.m_x->setText( shown[0] );
+		m_vector3.m_y->setText( shown[1] );
+		m_vector3.m_z->setText( shown[2] );
+	}
+	void applyOrigin(){
+		// Only change the edited axis. Other coordinates can differ between selected markers.
+		QLineEdit* entries[] = { m_vector3.m_x, m_vector3.m_y, m_vector3.m_z };
+		std::map<Entity*, QByteArray> changes;
+		bool valid = true;
+		Scene_forEachEntity( [&]( scene::Instance& instance ){
+			if( !Instance_isSelected( instance ) ) return;
+			Entity* entity = Node_getEntity( instance.path().top() );
+			const auto fields = originFields( entity->getKeyValue( "origin" ) );
+			QStringList result;
+			for( int i = 0; i < 3; ++i ){
+				const bool edited = entries[i]->isModified();
+				const auto text = edited ? entries[i]->text() : fields.value( i );
+				bool ok;
+				const float coordinate = text.toFloat( &ok );
+				if( !ok || !std::isfinite( coordinate ) ){
+					valid = false;
+					return;
+				}
+				if( edited ){
+					char formatted[32];
+					std::snprintf( formatted, sizeof( formatted ), "%.9g", coordinate );
+					result.append( QString::fromLatin1( formatted ) );
+				}
+				else {
+					result.append( text );
+				}
+			}
+			changes.emplace( entity, result.join( ' ' ).toLatin1() );
+		} );
+		if( !valid ){
+			update();
+			QMessageBox::warning( m_hbox, "Entity origin", "Enter three finite coordinates. Use the origin key to replace an incomplete position." );
+			return;
+		}
+		UndoableCommand undo( "Set marker coordinates" );
+		for( const auto& [entity, value] : changes )
+			entity->setKeyValue( "origin", value.constData() );
+	}
 public:
 	Vector3Attribute( const char* key ) :
 		m_key( key ),
@@ -638,6 +702,7 @@ public:
 		return m_hbox;
 	}
 	void apply(){
+		if( isK2Origin() ) return applyOrigin();
 		const auto vector3 = StringStream<64>( entry_get_float( m_vector3.m_x ),
 		                                  ' ', entry_get_float( m_vector3.m_y ),
 		                                  ' ', entry_get_float( m_vector3.m_z ) );
@@ -647,6 +712,7 @@ public:
 
 	void update() override {
 		const char* value = SelectedEntity_getValueForKey( m_key.c_str() );
+		if( isK2Origin() ) return updateOrigin( value );
 		if ( !string_empty( value ) ) {
 			DoubleVector3 x_y_z;
 			if ( !string_parse_vector3( value, x_y_z ) ) {
