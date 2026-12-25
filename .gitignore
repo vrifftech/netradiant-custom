@@ -1,6 +1,7 @@
 *.[oda]
 /.settings/
-/games/
+/games/*
+!/games/Kotor2Pack/
 /install/
 /.vscode/
 /.idea/
