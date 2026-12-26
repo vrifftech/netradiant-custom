@@ -103,11 +103,13 @@ void Brush_constructPreferences( PreferencesPage& page ){
 	                     "Always use caulk for new brushes",
 	                     g_brush_always_caulk
 	                   );
-	page.appendCheckBox(
-	    "Dangerous!", "Snap plane points to integer grid (may break brushes)",
-	    makeCallbackF( Face_importSnapPlanes ),
-	    makeCallbackF( Face_exportSnapPlanes )
-	);
+	if ( g_pGameDescription->mGameType != "kotor2" ) {
+		page.appendCheckBox(
+		    "Dangerous!", "Snap plane points to integer grid (may break brushes)",
+		    makeCallbackF( Face_importSnapPlanes ),
+		    makeCallbackF( Face_exportSnapPlanes )
+		);
+	}
 }
 void Brush_constructPage( PreferenceGroup& group ){
 	PreferencesPage page( group.createPage( "Brush", "Brush Settings" ) );
@@ -159,6 +161,7 @@ void Brush_Construct( EBrushType type ){
 	BrushInstance::constructStatic();
 	Brush::constructStatic( type );
 	Face::m_quantise = quantiseFloating;
+	FixedWinding::clipEpsilon = g_pGameDescription->mGameType == "kotor2" ? 1.0 / ( 1 << 16 ) : FixedWinding::defaultClipEpsilon;
 
 	Brush::m_maxWorldCoord = g_MaxWorldCoord;
 	BrushInstance::m_counter = &g_brushCount;
@@ -178,7 +181,8 @@ void Brush_Construct( EBrushType type ){
 
 	GlobalPreferenceSystem().registerPreference( "TextureLock", BoolImportStringCaller( g_brush_texturelock_enabled ), BoolExportStringCaller( g_brush_texturelock_enabled ) );
 	GlobalPreferenceSystem().registerPreference( "TextureVertexLock", BoolImportStringCaller( g_brush_textureVertexlock_enabled ), BoolExportStringCaller( g_brush_textureVertexlock_enabled ) );
-	GlobalPreferenceSystem().registerPreference( "BrushSnapPlanes", makeBoolStringImportCallback( FreeCaller<void(bool), Face_importSnapPlanes>() ), makeBoolStringExportCallback( FreeCaller<void(const BoolImportCallback&), Face_exportSnapPlanes>() ) );
+	if ( g_pGameDescription->mGameType != "kotor2" )
+		GlobalPreferenceSystem().registerPreference( "BrushSnapPlanes", makeBoolStringImportCallback( FreeCaller<void(bool), Face_importSnapPlanes>() ), makeBoolStringExportCallback( FreeCaller<void(const BoolImportCallback&), Face_exportSnapPlanes>() ) );
 	GlobalPreferenceSystem().registerPreference( "TexdefDefaultScale", FloatImportStringCaller( g_texdef_default_scale ), FloatExportStringCaller( g_texdef_default_scale ) );
 
 	GridStatus_getTextureLockEnabled = getTextureLockEnabled;

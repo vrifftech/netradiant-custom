@@ -162,6 +162,8 @@ public:
 
 struct FixedWinding
 {
+	static constexpr double defaultClipEpsilon = 1.0 / ( 1 << 12 );
+	static inline double clipEpsilon = defaultClipEpsilon;
 	typedef std::vector<FixedWindingVertex> Points;
 	Points points;
 
