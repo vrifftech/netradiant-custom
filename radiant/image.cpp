@@ -20,6 +20,7 @@
  */
 
 #include "image.h"
+#include "texturelib.h"
 
 #include "modulesystem.h"
 #include "iimage.h"
@@ -39,22 +40,29 @@ Image* QERApp_LoadImage( void* environment, const char* name ){
 	{
 		const char* m_name;
 		Image*& m_image;
+		qtexture_t* m_texture;
 	public:
-		LoadImageVisitor( const char* name, Image*& image )
-			: m_name( name ), m_image( image ){
+		LoadImageVisitor( const char* name, Image*& image, qtexture_t* texture )
+			: m_name( name ), m_image( image ), m_texture( texture ){
 		}
 		void visit( const char* name, const _QERPlugImageTable& table ) const override {
 			if ( m_image == 0 ) {
-				ArchiveFile* file = GlobalFileSystem().openFile( StringStream( m_name, '.', name ) );
+				const auto filename = StringStream( m_name, '.', name );
+				const char* root;
+				ArchiveFile* file = GlobalFileSystem().openFile( filename, &root );
 				if ( file != 0 ) {
 					m_image = table.loadImage( *file );
+					if ( m_image && m_texture ) {
+						m_texture->sourceRoot = root;
+						m_texture->sourceFile = filename.c_str();
+					}
 					file->release();
 				}
 			}
 		}
 	};
 
-	Textures_getImageModules().foreachModule( LoadImageVisitor( name, image ) );
+	Textures_getImageModules().foreachModule( LoadImageVisitor( name, image, static_cast<qtexture_t*>( environment ) ) );
 
 	return image;
 }

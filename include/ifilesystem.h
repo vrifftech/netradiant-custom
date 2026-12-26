@@ -40,7 +40,7 @@ typedef struct _GSList GSList;
 class VirtualFileSystem
 {
 public:
-	INTEGER_CONSTANT( Version, 1 );
+	INTEGER_CONSTANT( Version, 2 );
 	STRING_CONSTANT( Name, "VFS" );
 
 	/// \brief Adds a root search \p path.
@@ -54,7 +54,7 @@ public:
 
 	/// \brief Returns the file identified by \p filename opened in binary mode, or 0 if not found.
 	/// The caller must \c release() the file returned if it is not 0.
-	virtual ArchiveFile* openFile( const char* filename ) = 0;
+	virtual ArchiveFile* openFile( const char* filename, const char** root = nullptr ) = 0;
 	/// \brief Returns the file identified by \p filename opened in text mode, or 0 if not found.
 	/// The caller must \c release() the file returned if it is not 0.
 	virtual ArchiveTextFile* openTextFile( const char* filename ) = 0;

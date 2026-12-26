@@ -1173,6 +1173,7 @@ void BackgroundImage::free_tex(){
 }
 
 #include "texturelib.h"
+#include "itextures.h"
 void LoadTextureRGBA( qtexture_t* q, unsigned char* pPixels, int nWidth, int nHeight );
 
 void BackgroundImage::set( const VIEWTYPE viewtype ){
@@ -1192,11 +1193,12 @@ void BackgroundImage::set( const VIEWTYPE viewtype ){
 				globalErrorStream() << "Could not load texture " << filename_noext << '\n';
 			}
 			else{
-				qtexture_t* qtex = (qtexture_t*)malloc( sizeof( qtexture_t ) ); /* srs hack :E */
-				LoadTextureRGBA( qtex, image->getRGBAPixels(), image->getWidth(), image->getHeight() );
-				if( qtex->texture_number > 0 ){
+				const LoadImageCallback loader( nullptr, QERApp_LoadImage );
+				qtexture_t qtex( loader, filename_noext.c_str() );
+				LoadTextureRGBA( &qtex, image->getRGBAPixels(), image->getWidth(), image->getHeight() );
+				if( qtex.texture_number > 0 ){
 					globalOutputStream() << "Loaded background texture " << filename << '\n';
-					_tex = qtex->texture_number;
+					_tex = qtex.texture_number;
 					_viewtype = viewtype;
 
 					_xmin = bounds.origin[nDim1] - bounds.extents[nDim1];
@@ -1205,7 +1207,6 @@ void BackgroundImage::set( const VIEWTYPE viewtype ){
 					_ymax = bounds.origin[nDim2] + bounds.extents[nDim2];
 				}
 				image->release();
-				free( qtex );
 			}
 		}
 	}

@@ -22,6 +22,7 @@
 #pragma once
 
 #include "generic/vector.h"
+#include <string>
 typedef Vector3 Colour3;
 typedef unsigned int GLuint;
 class LoadImageCallback;
@@ -37,4 +38,5 @@ struct qtexture_t
 	GLuint texture_number; // gl bind number
 	Colour3 color; // for flat shade mode
 	int surfaceFlags, contentFlags, value;
+	std::string sourceRoot, sourceFile;
 };

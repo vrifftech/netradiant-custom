@@ -327,7 +327,9 @@ void qtexture_realise( qtexture_t& texture, const TextureKey& key ){
 	texture.texture_number = 0;
 	if ( !key.second.empty() ) {
 		if( !key.first.m_skybox ){
-			Image* image = key.first.loadImage( key.second.c_str() );
+			Image* image = key.first.m_func == QERApp_LoadImage
+			             ? QERApp_LoadImage( &texture, key.second.c_str() )
+			             : key.first.loadImage( key.second.c_str() );
 			if ( image != 0 ) {
 				LoadTextureRGBA( &texture, image->getRGBAPixels(), image->getWidth(), image->getHeight() );
 				texture.surfaceFlags = image->getSurfaceFlags();

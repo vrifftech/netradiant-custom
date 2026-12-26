@@ -327,12 +327,13 @@ int GetFileCount( const char *filename, int flag ){
 	return count;
 }
 
-ArchiveFile* OpenFile( const char* filename ){
+ArchiveFile* OpenFile( const char* filename, const char** root = nullptr ){
 	ASSERT_MESSAGE( strchr( filename, '\\' ) == 0, "path contains invalid separator '\\': " << Quoted( filename ) );
 	for ( archive_entry_t& arch : g_archives )
 	{
 		ArchiveFile* file = arch.archive->openFile( filename );
 		if ( file != 0 ) {
+			if ( root ) *root = arch.name.c_str();
 			return file;
 		}
 	}
@@ -428,8 +429,8 @@ public:
 	int getFileCount( const char *filename, int flags ){
 		return GetFileCount( filename, flags );
 	}
-	ArchiveFile* openFile( const char* filename ) override {
-		return OpenFile( filename );
+	ArchiveFile* openFile( const char* filename, const char** root ) override {
+		return OpenFile( filename, root );
 	}
 	ArchiveTextFile* openTextFile( const char* filename ) override {
 		return OpenTextFile( filename );
