@@ -20,6 +20,7 @@
  */
 
 #include "map.h"
+#include <QMessageBox>
 
 #include "debugging/debugging.h"
 
@@ -1214,10 +1215,17 @@ inline void swap_layers( Layers *from, Layers *to ){
 	to->forEach( [&]( Layer& layer ){ if( layer.m_parent == from ) layer.m_parent = to; } );
 }
 
-void Map_RenameAbsolute( const char* absolute ){
-	Resource* resource = GlobalReferenceCache().capture( absolute );
+static bool Map_saveFailed(){
+	QMessageBox::critical( MainFrame_getWindow(), "Save Map", "Could not save the map. See the console for details." );
+	return false;
+}
+
+static bool Map_saveAsNewFile( const char* absolute ){
+	if ( !MapResource_save( MapFormat_forFile( absolute ), GlobalSceneGraph().root(), "", absolute ) )
+		return Map_saveFailed();
+
+	ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Saving Map" );
 	NodeSmartReference clone( NewMapRoot( path_make_relative( absolute, GlobalFileSystem().findRoot( absolute ) ) ) );
-	resource->setNode( clone.get_pointer() );
 
 	swap_layers( Node_getLayers( GlobalSceneGraph().root() ), Node_getLayers( clone ) );
 	{
@@ -1232,34 +1240,22 @@ void Map_RenameAbsolute( const char* absolute ){
 	Map_gatherNamespaced( clone );
 	Map_mergeClonedNames( false ); // set default namespace
 
-	g_map.m_resource = resource;
-
 	g_map.m_name = absolute;
+	g_map.m_resource = MapResource_captureLoaded( absolute, clone );
 	Map_UpdateTitle( g_map );
-
 	g_map.m_resource->attach( g_map );
-}
-
-void Map_Rename( const char* filename ){
-	if ( !string_equal( g_map.m_name.c_str(), filename ) ) {
-		ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Saving Map" );
-
-		Map_RenameAbsolute( filename );
-
-		SceneChangeNotify();
-	}
-	else
-	{
-		SaveReferences();
-	}
+	Node_getTraversable( GlobalSceneGraph().root() )->traverse( entity_updateworldspawn() );
+	SceneChangeNotify();
+	return true;
 }
 
 bool Map_Save(){
 	Pointfile_Clear();
 
 	ScopeTimer timer( "map save" );
-	SaveReferences();
-	return true; // assume success..
+	if ( !SaveReferences() )
+		return Map_saveFailed();
+	return true;
 }
 
 /*
@@ -1870,27 +1866,39 @@ void ImportMap(){
 
 bool Map_SaveAs(){
 	const char* filename = map_save( "Save Map" );
+	if ( !filename )
+		return false;
 
-	if ( filename != 0 ) {
-		MRU_AddFile( filename );
-		Map_Rename( filename );
-		return Map_Save();
+	if ( path_equal( Map_Name( g_map ), filename ) ) {
+		if ( !Map_Save() )
+			return false;
 	}
-	return false;
+	else {
+		if ( !Map_saveAsNewFile( filename ) )
+			return false;
+		Pointfile_Clear();
+	}
+	MRU_AddFile( filename );
+	return true;
 }
 
 void SaveMapAs(){
 	Map_SaveAs();
 }
 
+bool Map_SaveCurrent(){
+	if ( Map_Unnamed( g_map ) )
+		return Map_SaveAs();
+	if ( Map_Modified( g_map ) ) {
+		if ( !Map_Save() )
+			return false;
+		MRU_AddFile( g_map.m_name.c_str() );
+	}
+	return true;
+}
+
 void SaveMap(){
-	if ( Map_Unnamed( g_map ) ) {
-		SaveMapAs();
-	}
-	else if ( Map_Modified( g_map ) ) {
-		Map_Save();
-		MRU_AddFile( g_map.m_name.c_str() );	//add on saving, but not opening via cmd line: spoils the list
-	}
+	Map_SaveCurrent();
 }
 
 void ExportMap(){

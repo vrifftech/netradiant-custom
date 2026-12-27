@@ -22,7 +22,7 @@
 #pragma once
 
 /// \brief Saves all open resource references if they differ from the version on disk.
-void SaveReferences();
+bool SaveReferences();
 /// \brief Flushes the cache of resource references. All resource references must be released before calling this.
 void FlushReferences();
 /// \brief Reloads all resource references that differ from the version on disk.
@@ -36,4 +36,7 @@ class Node;
 class MapFormat;
 typedef void ( *GraphTraversalFunc )( scene::Node& root, const scene::Traversable::Walker& walker );
 
+class Resource;
+Resource* MapResource_captureLoaded( const char* filename, scene::Node& root );
+bool MapResource_save( const MapFormat& format, scene::Node& root, const char* path, const char* name );
 bool MapResource_saveFile( const MapFormat& format, scene::Node& root, GraphTraversalFunc traverse, const char* filename );

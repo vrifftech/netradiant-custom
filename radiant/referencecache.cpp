@@ -103,6 +103,10 @@ bool MapResource_saveFile( const MapFormat& format, scene::Node& root, GraphTrav
 		globalOutputStream() << "success\n";
 		ScopeDisableScreenUpdates disableScreenUpdates( path_get_filename_start( filename ), "Saving Map" );
 		format.writeGraph( root, traverse, file );
+		if ( !file.close() ) {
+			globalErrorStream() << "Could not finish writing " << Quoted( filename ) << '\n';
+			return false;
+		}
 		return true;
 	}
 
@@ -396,14 +400,14 @@ struct ModelResource final : public Resource
 		return m_model != g_nullModel;
 	}
 	bool save() override {
-		if ( !mapSaved() ) {
-			const char* moduleName = findModuleName( GetFileTypeRegistry(), MapFormat::Name, m_type.c_str() );
-			if ( string_not_empty( moduleName ) ) {
-				const MapFormat* format = ReferenceAPI_getMapModules().findModule( moduleName );
-				if ( format != 0 && MapResource_save( *format, m_model.get(), m_path.c_str(), m_name.c_str() ) ) {
-					mapSave();
-					return true;
-				}
+		if ( mapSaved() )
+			return true;
+		const char* moduleName = findModuleName( GetFileTypeRegistry(), MapFormat::Name, m_type.c_str() );
+		if ( string_not_empty( moduleName ) ) {
+			const MapFormat* format = ReferenceAPI_getMapModules().findModule( moduleName );
+			if ( format != 0 && MapResource_save( *format, m_model.get(), m_path.c_str(), m_name.c_str() ) ) {
+				mapSave();
+				return true;
 			}
 		}
 		return false;
@@ -555,7 +559,7 @@ public:
 		m_references.clear();
 	}
 
-	Resource* capture( const char* path ) override {
+	ModelResource* capture( const char* path ) override {
 		//globalOutputStream() << "capture: " << Quoted( path ) << '\n';
 		return m_references.capture( CopiedString( path ) ).get();
 	}
@@ -629,13 +633,23 @@ public:
 };
 #endif
 
-void SaveReferences(){
+Resource* MapResource_captureLoaded( const char* filename, scene::Node& root ){
+	ModelResource* resource = g_referenceCache.capture( filename );
+	resource->setNode( &root );
+	resource->mapSave();
+	return resource;
+}
+
+bool SaveReferences(){
+	bool success = true;
 	ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Saving Map" );
 	for ( auto& ref : g_referenceCache )
 	{
-		ref.value->save();
+		if ( !ref.value->save() )
+			success = false;
 	}
 	MapChanged();
+	return success;
 }
 
 bool References_Saved(){
