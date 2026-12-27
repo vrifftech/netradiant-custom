@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include "iscenegraph.h"
 #include "generic/callback.h"
 #include "signal/signalfwd.h"
@@ -34,6 +35,7 @@ class MapFormat;
 
 void Map_addValidCallback( Map& map, const SignalHandler& handler );
 bool Map_Valid( const Map& map );
+std::uint64_t Map_Revision( const Map& map );
 
 class DeferredDraw
 {

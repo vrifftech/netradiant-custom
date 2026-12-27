@@ -269,6 +269,7 @@ public:
 	bool m_valid;
 
 	bool m_modified;
+	std::uint64_t m_revision = 0;
 	void ( *m_modified_changed )( const Map& );
 
 	Signal0 m_mapValidCallbacks;
@@ -323,7 +324,12 @@ bool Map_Valid( const Map& map ){
 	return map.m_valid;
 }
 
+std::uint64_t Map_Revision( const Map& map ){
+	return map.m_revision;
+}
+
 void Map_SetValid( Map& map, bool valid ){
+	++map.m_revision;
 	map.m_valid = valid;
 	map.m_mapValidCallbacks();
 }
@@ -354,6 +360,7 @@ bool Map_Modified( const Map& map ){
 }
 
 void Map_SetModified( Map& map, bool modified ){
+	++map.m_revision;
 	if ( map.m_modified ^ modified ) {
 		map.m_modified = modified;
 
